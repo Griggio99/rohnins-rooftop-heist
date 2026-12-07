@@ -1006,7 +1006,7 @@ function supported(z){ for(const s of segs) if(z>=s.z0-0.45&&z<=s.z1+0.45) retur
 function gapAhead(z){ for(const s of segs) if(s.z1>z-0.5&&s.z1<z+80) return s.z1; return null; }
 
 function resetGame(menu){
-  G.dist=0;G.t=0;G.sc=0;G.coins=0;G.speed=menu?18:12;G.di=0;G.cause='';G.deadT=0;G.flash=0;G.shake=0;G.fell=false;G.bannerT=0;G.newBest=false;
+  G.dist=0;G.t=0;G.sc=0;G.coins=0;G.speed=menu?18:12;G.rescue=0;G.di=0;G.cause='';G.deadT=0;G.flash=0;G.shake=0;G.fell=false;G.bannerT=0;G.newBest=false;
   ammoInit(); wheelDirty=true; G.combo=0;G.comboT=0;G.mile=0;G.lq=-99;G.phx=(phxLv()>0?1:0);G.fdark=false;G.lastGlobe=undefined;G.lastKey=undefined;G.hoopChain=0;G.hoopBest=0;G.lastRaid=undefined;G.cpFrom=-1;G.lastVoid=undefined;G.phxT=0;G.pb=0;G.lastSecret=-999;G.bz=null;G.tripOn=false;G.tv=0;G.rollT=-1;G.bzMsg=null;BX=0;BY=0;ROLL=0;RBF=0;G.arena=null;XM=null;TWZ.length=0;G.xm=false;G.tw=null;G.blz=false;G.rgT=0;G.rrT=0;G.rt=0;G.pt=0;G.ps=0;G.lastVoid=-9999;G.lastBossDi=-1;G.lastMiniDi=-1;G.overShown=false;G.msg=null;G.bankGain=0;G.kills=0;G.ts=1;G.bt=0;G.dash=0;G.ring=0;NL=3;
   Object.assign(pl,{lane:1,x:0,y:0,vy:0,slide:0,falling:false,stumble:0,inv:0,pen:0,jet:0,mag:0,x2:0,jb:0,sb:0,tilt:0,ph:0,dust:0,stumT:0,shield:menu?0:save.up.shield+dfx().sh,rapid:0,triple:0,fcd:0,nl:3,phase:0,gcd:{c:0,v:0,b:0},gmax:{c:1,v:1,b:1}});
   camX=0;camY=CAMH; for(const a of [segs,obs,coins,pows,parts,skys,pbs,ebs,zones,pops]) a.length=0;
@@ -1859,6 +1859,11 @@ function updatePlaying(dt){
     if(!save.opts.rm&&Math.random()<Math.min(1,dt*60)){ const hc=Math.floor((G.t*3+pz*0.2)%7); spawn(pl.x+rand(-0.35,0.35),pl.y+0.12+rand(0,0.25),pz-0.5,1,RBC[hc],1.6,0.7,0.1,0); }
   }
   physics(dt,pz,false);
+  /* Gap rescue hop: a jump tapped a moment too early is not wasted (buffered tap fires as you drop below the roof edge), and brand-new players (first 4 runs) get one free auto-hop per run if they step off without jumping. */
+  if(!pl.falling&&pl.jet<=0&&pl.y<=0&&pl.y>-0.9&&pl.vy<=0&&G.state==='playing'&&!supported(pz)){
+    const buf=pl.jb>0, auto=!buf&&(save.runs|0)<4&&(G.rescue|0)<1;
+    if(buf||auto){ pl.jb=0; pl.vy=JUMP_V; pl.slide=0; sfx.jump(); evt('ctl',buf?'rescue-buf':'rescue-auto'); if(auto){ G.rescue=(G.rescue|0)+1; pop(pl.x,pl.y+2.3,PZ,'SAVED!','#7be8ff',true); G.shake=Math.max(G.shake,0.1); } }
+  }
   if(pl.y<-14){ if((G.t||0)-lastJumpG<0.7) INP.fj++; else INP.fn++; die('Fell between the buildings',true); return; }
   if(!pl.falling&&pl.y<=0.01&&pl.slide<=0){ pl.dust-=dt; if(pl.dust<=0){ if(!pl.falling){ const sk=skinById(save.skin); if(sk.ex&&Math.random()<0.7) spawn(pl.x+rand(-0.25,0.25),rand(0.3,1.5),pz-0.3,1,sk.tc,1.4,0.55,0.09,0); } pl.dust=0.09; spawn(pl.x+rand(-0.2,0.2),0.05,pz-0.4,1,'rgba(190,190,210,.55)',2,0.4,0.08,-1); } }
   if(!pl.falling){
